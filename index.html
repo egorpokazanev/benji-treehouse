@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Городок Бенджи</title>
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+    }
+
+    @font-face {
+      font-family: 'Spectral';
+      src: url('./assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('./assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      width: 100vw;
+      height: 100dvh;
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: #2b1e14;
+      font-family: 'Spectral', Georgia, serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #game-container {
+      width: 100vw;
+      height: 100dvh;
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #safe-area-probe {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      visibility: hidden;
+      pointer-events: none;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      padding-left: env(safe-area-inset-left, 0px);
+    }
+
+    /* Instant lightweight pre-bundle loading screen (visible from 0 ms) */
+    #boot-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 42%, #4a3321 0%, #2b1e14 76%);
+      transition: opacity 0.28s ease-out;
+      will-change: opacity;
+    }
+
+    #boot-loader.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .boot-card {
+      width: min(320px, 86vw);
+      padding: 22px 24px 20px;
+      border-radius: 20px;
+      background: #f6e8cb;
+      border: 3px solid #6b4426;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 252, 240, 0.85);
+      text-align: center;
+      color: #3d2412;
+    }
+
+    .boot-title {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: 0.2px;
+      color: #4a2a14;
+      margin-bottom: 6px;
+    }
+
+    .boot-status {
+      font-size: 14px;
+      font-weight: 400;
+      color: #765336;
+      margin-bottom: 14px;
+    }
+
+    .boot-track {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: #dfd0b0;
+      border: 2px solid #8a5e39;
+      overflow: hidden;
+    }
+
+    .boot-fill {
+      width: 16%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #5d9440 0%, #8bc25f 100%);
+      transition: width 0.18s ease-out;
+    }
+  </style>
+  
+</head>
+<body>
+  <div id="safe-area-probe" aria-hidden="true"></div>
+  <div id="boot-loader" role="status" aria-live="polite">
+    <div class="boot-card">
+      <div class="boot-title">Городок Бенджи</div>
+      <div class="boot-status" id="boot-status">Загрузка...</div>
+      <div class="boot-track">
+        <div class="boot-fill" id="boot-fill"></div>
+      </div>
+    </div>
+  </div>
+  <div id="game-container"></div>
+  <script>
+    (function () {
+      var hidden = false;
+      var currentPct = 16;
+      var loader = document.getElementById('boot-loader');
+      var fill = document.getElementById('boot-fill');
+      var status = document.getElementById('boot-status');
+
+      window.__updateBootProgress = function (pct, label) {
+        if (hidden || !loader) return;
+        var next = Math.max(currentPct, Math.min(100, Math.round(pct)));
+        currentPct = next;
+        if (fill) fill.style.width = next + '%';
+        if (status) {
+          status.textContent = label || ('Загрузка... ' + next + '%');
+        }
+      };
+
+      window.__hideBootLoader = function () {
+        if (hidden || !loader) return;
+        hidden = true;
+        if (fill) fill.style.width = '100%';
+        loader.classList.add('is-hidden');
+        setTimeout(function () {
+          if (loader && loader.parentNode) {
+            loader.parentNode.removeChild(loader);
+          }
+        }, 300);
+      };
+    })();
+  </script>
+  <script defer src="./dist/vendor-phaser.js"></script>
+  <script defer src="./dist/bundle.js"></script>
+</body>
+</html>
